@@ -184,7 +184,7 @@ TEFAS = "https://www.tefas.gov.tr/api/funds/"
 
 
 def tefas(uc, govde):
-    js = istek(TEFAS + uc, json_govde=govde)
+    js = istek(TEFAS + uc, json_govde=govde, basliklar={"Accept": "application/json", "Origin": "https://www.tefas.gov.tr", "Referer": "https://www.tefas.gov.tr/"})
     if isinstance(js, dict):
         if js.get("errorMessage"):
             raise RuntimeError(js["errorMessage"])
@@ -197,7 +197,9 @@ def fon_listesi():
     for tip in ("YAT", "EMK", "BYF"):
         try:
             for f in tefas("fonGetiriBazliBilgiGetir", {"fonTipi": tip, "dil": "TR", "calismaTipi": 2,
-                                                        "donemGetiri1a": "1", "donemGetiriyb": "1", "donemGetiri1y": "1"}):
+                                                        "donemGetiri1a": "1", "donemGetiri3a": "1", "donemGetiri6a": "1",
+                                                        "donemGetiriyb": "1", "donemGetiri1y": "1", "donemGetiri3y": "1",
+                                                        "donemGetiri5y": "1"}):
                 if f.get("fonKodu"):
                     liste.append({"k": f["fonKodu"], "a": f.get("fonUnvan", ""), "t": f.get("fonTurAciklama", "") or tip})
         except Exception as x:
