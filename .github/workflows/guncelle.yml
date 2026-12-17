@@ -1,0 +1,55 @@
+name: Fiyatları güncelle ve yayınla
+
+on:
+  schedule:
+    - cron: "*/15 7-15 * * 1-5"   # Borsa saatleri (TR 10:00-18:45): hisse fiyatları
+    - cron: "20 16 * * 1-5"       # TR 19:20: fonlar, geçmiş, TÜFE
+    - cron: "0 6 * * 1-6"         # TR 09:00: geç açıklanan fon fiyatları
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      kip:
+        description: "piyasa veya gunluk"
+        default: gunluk
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: guncelle
+  cancel-in-progress: false
+
+jobs:
+  guncelle:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.yayin.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kip
+        id: kip
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "kip=${{ inputs.kip }}" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event.schedule }}" = "*/15 7-15 * * 1-5" ]; then echo "kip=piyasa" >> "$GITHUB_OUTPUT";
+          else echo "kip=gunluk" >> "$GITHUB_OUTPUT"; fi
+      - name: Verileri indir
+        run: python araclar/guncelle.py ${{ steps.kip.outputs.kip }}
+      - name: Kalıcı verileri kaydet
+        run: |
+          git config user.name "portfoy-bot"
+          git config user.email "portfoy-bot@users.noreply.github.com"
+          if [ "${{ steps.kip.outputs.kip }}" = "gunluk" ]; then git add veri logo; else git add logo; fi
+          git diff --cached --quiet || (git commit -m "Veri güncellemesi" && git pull --rebase -X ours && git push)
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: yayin
+        uses: actions/deploy-pages@v4

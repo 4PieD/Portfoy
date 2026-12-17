@@ -1,0 +1,2 @@
+# Fiyat geçmişi tutulacak hisse ve fon kodları, her satıra bir kod.
+# Portföyündeki her hisse ve fonu buraya ekle. Kaydedince geçmiş birkaç dakikada iner.
